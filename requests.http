@@ -1,0 +1,180 @@
+### MiniFlix API - manual tests
+### VS Code: install the "REST Client" extension (humao.rest-client), then click "Send Request".
+### After login, copy the token into @userToken / @adminToken below.
+
+@baseUrl = http://localhost:8081/api
+@userToken = paste-a-user-token-here
+@adminToken = paste-an-admin-token-here
+@movieId = paste-a-movie-id-here
+@userId = paste-a-user-id-here
+
+### ===================== PUBLIC =====================
+
+### Health
+GET {{baseUrl}}/health
+
+### Search movies (public)
+GET {{baseUrl}}/movies?q=the&sort=rating&page=1&pageSize=5
+
+### Genres (public)
+GET {{baseUrl}}/movies/genres
+
+### One movie (public)
+GET {{baseUrl}}/movies/{{movieId}}
+
+### ===================== AUTH (Task 6) =====================
+
+### Register -> 201 { user, token }
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Sarra",
+  "email": "sarra@miniflix.dev",
+  "password": "Sarra1234!"
+}
+
+### Register with a role -> must be REFUSED (400) or IGNORED (role stays "user")
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Hacker",
+  "email": "hacker@miniflix.dev",
+  "password": "Hacker1234!",
+  "role": "admin"
+}
+
+### Login (user) -> 200 { user, token }
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "sarra@miniflix.dev",
+  "password": "Sarra1234!"
+}
+
+### Login (admin created by the seed) -> 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@miniflix.dev",
+  "password": "Admin1234!"
+}
+
+### Login with a wrong password -> 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "sarra@miniflix.dev",
+  "password": "wrong-password"
+}
+
+### Me without token -> 401
+GET {{baseUrl}}/auth/me
+
+### Me with a token -> 200
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{userToken}}
+
+### ===================== MOVIES (admin) =====================
+
+### Create a movie WITHOUT token -> 401
+POST {{baseUrl}}/movies
+Content-Type: application/json
+
+{
+  "title": "Desert Echoes",
+  "year": 2024,
+  "genres": ["Drama"],
+  "durationMinutes": 110,
+  "synopsis": "A sound engineer records the last voices of a disappearing village.",
+  "posterUrl": "https://picsum.photos/seed/miniflix-13/400/600"
+}
+
+### Create a movie as USER -> 403
+POST {{baseUrl}}/movies
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "Desert Echoes",
+  "year": 2024,
+  "genres": ["Drama"],
+  "durationMinutes": 110,
+  "synopsis": "A sound engineer records the last voices of a disappearing village.",
+  "posterUrl": "https://picsum.photos/seed/miniflix-13/400/600"
+}
+
+### Create a movie as ADMIN -> 201
+POST {{baseUrl}}/movies
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Desert Echoes",
+  "year": 2024,
+  "genres": ["Drama"],
+  "durationMinutes": 110,
+  "synopsis": "A sound engineer records the last voices of a disappearing village.",
+  "posterUrl": "https://picsum.photos/seed/miniflix-13/400/600"
+}
+
+### Update a movie (full replacement) as ADMIN -> 200
+PUT {{baseUrl}}/movies/{{movieId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Desert Echoes (Director's Cut)",
+  "year": 2024,
+  "genres": ["Drama", "Documentary"],
+  "durationMinutes": 125,
+  "synopsis": "A sound engineer records the last voices of a disappearing village.",
+  "posterUrl": "https://picsum.photos/seed/miniflix-13/400/600"
+}
+
+### Delete a movie as ADMIN -> 200
+DELETE {{baseUrl}}/movies/{{movieId}}
+Authorization: Bearer {{adminToken}}
+
+### ===================== USERS (admin) =====================
+
+### All users as USER -> 403
+GET {{baseUrl}}/users
+Authorization: Bearer {{userToken}}
+
+### All users as ADMIN -> 200 (no password in the response!)
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+
+### One user -> 200
+GET {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### Create a user -> 201 (password must be stored HASHED)
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Yassine",
+  "email": "yassine@miniflix.dev",
+  "password": "Yassine1234!",
+  "role": "user"
+}
+
+### Update a user (send only the fields to change) -> 200
+PUT {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+
+### Delete a user -> 200
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
